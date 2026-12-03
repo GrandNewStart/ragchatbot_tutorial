@@ -18,7 +18,7 @@ class TestConfig:
         default_config = Config()
 
         # Test API settings
-        assert default_config.ANTHROPIC_MODEL == "claude-sonnet-4-20250514"
+        assert default_config.ANTHROPIC_MODEL == "claude-opus-5-5"
         assert default_config.EMBEDDING_MODEL == "all-MiniLM-L6-v2"
 
         # Test document processing settings

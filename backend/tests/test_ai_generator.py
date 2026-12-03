@@ -15,19 +15,19 @@ class TestAIGenerator:
 
     def test_init(self):
         """Test AIGenerator initialization"""
-        generator = AIGenerator("test-api-key", "claude-sonnet-4-20250514")
+        generator = AIGenerator("test-api-key", "claude-opus-5-5")
 
-        assert generator.model == "claude-sonnet-4-20250514"
-        assert generator.base_params["model"] == "claude-sonnet-4-20250514"
-        assert generator.base_params["temperature"] == 0
-        assert generator.base_params["max_tokens"] == 800
+        assert generator.model == "claude-opus-5-5"
+        assert generator.base_params["model"] == "claude-opus-5-5"
+        assert "temperature" not in generator.base_params
+        assert generator.base_params["max_tokens"] == 16000
 
     def test_generate_response_without_tools(self, mock_anthropic_client):
         """Test basic response generation without tools"""
         with patch("ai_generator.anthropic.Anthropic") as mock_anthropic:
             mock_anthropic.return_value = mock_anthropic_client
 
-            generator = AIGenerator("test-api-key", "claude-sonnet-4-20250514")
+            generator = AIGenerator("test-api-key", "claude-opus-5-5")
 
             # Generate response
             response = generator.generate_response("What is AI?")
@@ -39,9 +39,9 @@ class TestAIGenerator:
             mock_anthropic_client.messages.create.assert_called_once()
             call_args = mock_anthropic_client.messages.create.call_args[1]
 
-            assert call_args["model"] == "claude-sonnet-4-20250514"
-            assert call_args["temperature"] == 0
-            assert call_args["max_tokens"] == 800
+            assert call_args["model"] == "claude-opus-5-5"
+            assert "temperature" not in call_args
+            assert call_args["max_tokens"] == 16000
             assert call_args["messages"] == [{"role": "user", "content": "What is AI?"}]
             assert "tools" not in call_args
 
@@ -50,7 +50,7 @@ class TestAIGenerator:
         with patch("ai_generator.anthropic.Anthropic") as mock_anthropic:
             mock_anthropic.return_value = mock_anthropic_client
 
-            generator = AIGenerator("test-api-key", "claude-sonnet-4-20250514")
+            generator = AIGenerator("test-api-key", "claude-opus-5-5")
 
             history = "Previous conversation context"
             response = generator.generate_response(
@@ -71,7 +71,7 @@ class TestAIGenerator:
         with patch("ai_generator.anthropic.Anthropic") as mock_anthropic:
             mock_anthropic.return_value = mock_anthropic_client
 
-            generator = AIGenerator("test-api-key", "claude-sonnet-4-20250514")
+            generator = AIGenerator("test-api-key", "claude-opus-5-5")
 
             tools = mock_tool_manager.get_tool_definitions()
             response = generator.generate_response(
@@ -105,6 +105,7 @@ class TestAIGenerator:
             # Mock final response after tool execution
             final_response = Mock()
             final_response.content = [Mock()]
+            final_response.content[0].type = "text"
             final_response.content[0].text = (
                 "Based on the search results, here is the answer."
             )
@@ -112,7 +113,7 @@ class TestAIGenerator:
             # Setup client to return initial then final response
             mock_client.messages.create.side_effect = [initial_response, final_response]
 
-            generator = AIGenerator("test-api-key", "claude-sonnet-4-20250514")
+            generator = AIGenerator("test-api-key", "claude-opus-5-5")
 
             tools = mock_tool_manager.get_tool_definitions()
             response = generator.generate_response(
@@ -158,11 +159,12 @@ class TestAIGenerator:
             # Mock final response
             final_response = Mock()
             final_response.content = [Mock()]
+            final_response.content[0].type = "text"
             final_response.content[0].text = "Here's the comprehensive answer."
 
             mock_client.messages.create.side_effect = [initial_response, final_response]
 
-            generator = AIGenerator("test-api-key", "claude-sonnet-4-20250514")
+            generator = AIGenerator("test-api-key", "claude-opus-5-5")
 
             # Execute
             response = generator.generate_response(
@@ -201,11 +203,12 @@ class TestAIGenerator:
             # Mock final response
             final_response = Mock()
             final_response.content = [Mock()]
+            final_response.content[0].type = "text"
             final_response.content[0].text = "Final answer with tool results."
 
             mock_client.messages.create.side_effect = [initial_response, final_response]
 
-            generator = AIGenerator("test-api-key", "claude-sonnet-4-20250514")
+            generator = AIGenerator("test-api-key", "claude-opus-5-5")
 
             # Execute
             response = generator.generate_response(
@@ -247,6 +250,7 @@ class TestAIGenerator:
             # Mock final response
             final_response = Mock()
             final_response.content = [Mock()]
+            final_response.content[0].type = "text"
             final_response.content[0].text = "I encountered an error searching."
 
             mock_client.messages.create.side_effect = [initial_response, final_response]
@@ -254,7 +258,7 @@ class TestAIGenerator:
             # Make tool execution return error
             mock_tool_manager.execute_tool.return_value = "Error: Tool execution failed"
 
-            generator = AIGenerator("test-api-key", "claude-sonnet-4-20250514")
+            generator = AIGenerator("test-api-key", "claude-opus-5-5")
 
             # Execute
             response = generator.generate_response(
@@ -285,7 +289,7 @@ class TestAIGenerator:
         with patch("ai_generator.anthropic.Anthropic") as mock_anthropic:
             mock_anthropic.return_value = mock_anthropic_client
 
-            generator = AIGenerator("test-api-key", "claude-sonnet-4-20250514")
+            generator = AIGenerator("test-api-key", "claude-opus-5-5")
 
             # Make multiple calls
             generator.generate_response("First question")
@@ -298,9 +302,9 @@ class TestAIGenerator:
 
             for call in calls:
                 args = call[1]
-                assert args["model"] == "claude-sonnet-4-20250514"
-                assert args["temperature"] == 0
-                assert args["max_tokens"] == 800
+                assert args["model"] == "claude-opus-5-5"
+                assert "temperature" not in args
+                assert args["max_tokens"] == 16000
 
     def test_no_tool_manager_with_tool_use(self):
         """Test behavior when tools are requested but no tool_manager provided"""
@@ -312,11 +316,12 @@ class TestAIGenerator:
             tool_response = Mock()
             tool_response.stop_reason = "tool_use"
             tool_response.content = [Mock()]
+            tool_response.content[0].type = "text"
             tool_response.content[0].text = "I need to use a tool"
 
             mock_client.messages.create.return_value = tool_response
 
-            generator = AIGenerator("test-api-key", "claude-sonnet-4-20250514")
+            generator = AIGenerator("test-api-key", "claude-opus-5-5")
 
             # Execute with tools but no tool_manager
             response = generator.generate_response(
@@ -342,11 +347,12 @@ class TestAIGenerator:
 
             final_response = Mock()
             final_response.content = [Mock()]
+            final_response.content[0].type = "text"
             final_response.content[0].text = "No tools were actually used."
 
             mock_client.messages.create.side_effect = [initial_response, final_response]
 
-            generator = AIGenerator("test-api-key", "claude-sonnet-4-20250514")
+            generator = AIGenerator("test-api-key", "claude-opus-5-5")
 
             # Execute
             response = generator.generate_response(
@@ -391,6 +397,7 @@ class TestAIGenerator:
             # Final response after 2 rounds
             final_response = Mock()
             final_response.content = [Mock()]
+            final_response.content[0].type = "text"
             final_response.content[0].text = (
                 "Based on the course outline and lesson content, here's the answer."
             )
@@ -401,7 +408,7 @@ class TestAIGenerator:
                 final_response,
             ]
 
-            generator = AIGenerator("test-api-key", "claude-sonnet-4-20250514")
+            generator = AIGenerator("test-api-key", "claude-opus-5-5")
 
             # Execute
             response = generator.generate_response(
@@ -447,13 +454,14 @@ class TestAIGenerator:
             round2_response = Mock()
             round2_response.stop_reason = "stop"
             round2_response.content = [Mock()]
+            round2_response.content[0].type = "text"
             round2_response.content[0].text = (
                 "Here's the direct answer based on the search results."
             )
 
             mock_client.messages.create.side_effect = [round1_response, round2_response]
 
-            generator = AIGenerator("test-api-key", "claude-sonnet-4-20250514")
+            generator = AIGenerator("test-api-key", "claude-opus-5-5")
 
             # Execute
             response = generator.generate_response(
@@ -492,6 +500,7 @@ class TestAIGenerator:
             # Final response after tool failure
             final_response = Mock()
             final_response.content = [Mock()]
+            final_response.content[0].type = "text"
             final_response.content[0].text = "I encountered an error while searching."
 
             # Make tool execution fail
@@ -499,7 +508,7 @@ class TestAIGenerator:
 
             mock_client.messages.create.side_effect = [round1_response, final_response]
 
-            generator = AIGenerator("test-api-key", "claude-sonnet-4-20250514")
+            generator = AIGenerator("test-api-key", "claude-opus-5-5")
 
             # Execute
             response = generator.generate_response(

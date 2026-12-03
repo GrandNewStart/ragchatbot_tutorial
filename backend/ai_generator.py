@@ -47,8 +47,27 @@ Provide only the direct answer to what was asked.
         self.client = anthropic.Anthropic(api_key=api_key)
         self.model = model
 
-        # Pre-build base API parameters
-        self.base_params = {"model": self.model, "temperature": 0, "max_tokens": 800}
+        # Pre-build base API parameters.
+        # Current models always think (thinking counts toward max_tokens) and
+        # reject sampling params like temperature; effort controls thinking depth.
+        # output_config is sent via extra_body because the pinned SDK predates it.
+        self.base_params = {
+            "model": self.model,
+            "max_tokens": 16000,
+            "extra_body": {"output_config": {"effort": "low"}},
+        }
+
+    @staticmethod
+    def _extract_text(response) -> str:
+        """Return the text of a response, skipping thinking/tool blocks."""
+        if getattr(response, "stop_reason", None) == "refusal":
+            return "Sorry, I can't help with that request."
+        texts = [
+            block.text
+            for block in response.content
+            if getattr(block, "type", None) == "text"
+        ]
+        return "".join(texts).strip()
 
     def generate_response(
         self,
@@ -107,7 +126,7 @@ Provide only the direct answer to what was asked.
                     break
             else:
                 # No tool use, return direct response
-                return response.content[0].text
+                return self._extract_text(response)
 
         # After max rounds, make final call without tools to get response
         final_params = {
@@ -117,7 +136,7 @@ Provide only the direct answer to what was asked.
         }
 
         final_response = self.client.messages.create(**final_params)
-        return final_response.content[0].text
+        return self._extract_text(final_response)
 
     def _handle_tool_execution(self, initial_response, messages: List, tool_manager):
         """

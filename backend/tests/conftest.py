@@ -126,6 +126,7 @@ def mock_anthropic_client():
     # Mock response for direct text response
     mock_response = Mock()
     mock_response.content = [Mock()]
+    mock_response.content[0].type = "text"
     mock_response.content[0].text = "This is a test response from Claude."
     mock_response.stop_reason = "end_turn"
 
@@ -171,7 +172,7 @@ def test_config():
     """Create a test configuration with proper settings"""
     return Config(
         ANTHROPIC_API_KEY="test-api-key",
-        ANTHROPIC_MODEL="claude-sonnet-4-20250514",
+        ANTHROPIC_MODEL="claude-opus-5-5",
         EMBEDDING_MODEL="all-MiniLM-L6-v2",
         CHUNK_SIZE=800,
         CHUNK_OVERLAP=100,
@@ -186,7 +187,7 @@ def broken_config():
     """Create a configuration with the broken MAX_RESULTS=0 setting"""
     return Config(
         ANTHROPIC_API_KEY="test-api-key",
-        ANTHROPIC_MODEL="claude-sonnet-4-20250514",
+        ANTHROPIC_MODEL="claude-opus-5-5",
         EMBEDDING_MODEL="all-MiniLM-L6-v2",
         CHUNK_SIZE=800,
         CHUNK_OVERLAP=100,
